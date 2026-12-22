@@ -140,4 +140,20 @@ env["res.partner.bank"].create(
         "acc_number": "12345",
     }
 )
+# accounts without a company (the partner has none), with and without a bank
+bank_partner = env["res.partner"].create(
+    {"name": "OU20 bank country", "country_id": env.ref("base.be").id}
+)
+env["res.partner.bank"].create(
+    [
+        {
+            "partner_id": bank_partner.id,
+            "acc_number": "OU20 country of bank",
+            "bank_id": env["res.bank"]
+            .create({"name": "OU20 bank", "country": env.ref("base.us").id})
+            .id,
+        },
+        {"partner_id": bank_partner.id, "acc_number": "OU20 country of partner"},
+    ]
+)
 env.cr.commit()

@@ -110,7 +110,7 @@ def res_partner_bank(env):
             res_company
         ON
             res_partner_bank_selfjoin.company_id=res_company.id
-        JOIN
+        LEFT JOIN
             res_partner res_partner_company
         ON
             res_company.partner_id=res_partner_company.id

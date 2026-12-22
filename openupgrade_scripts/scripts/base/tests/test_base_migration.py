@@ -66,3 +66,27 @@ class TestBaseMigration(TransactionCase):
         self.assertFalse(
             self.env["res.partner.bank"].search([("clearing_label_id", "=", False)])
         )
+
+    def test_bank_account_country(self):
+        """
+        Test that accounts without a company get the country of their bank or partner,
+        and the clearing label of that country
+        """
+        for number, country in (
+            ("OU20 country of bank", self.env.ref("base.us")),
+            ("OU20 country of partner", self.env.ref("base.be")),
+        ):
+            account = self.env["res.partner.bank"].search(
+                [("account_number", "=", number)]
+            )
+            self.assertEqual(len(account), 1)
+            self.assertFalse(account.company_id)
+            self.assertEqual(account.country_id, country, number)
+            labels = self.env["clearing.label"].search(
+                [("country_id", "in", (country.id, False))]
+            )
+            self.assertEqual(
+                account.clearing_label_id,
+                labels.filtered("country_id") or labels,
+                number,
+            )
