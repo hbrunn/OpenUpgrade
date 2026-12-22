@@ -14,6 +14,9 @@ _renamed_xmlids = [
 
 _added_columns = [
     ("res.partner.bank", "country_id", "many2one"),
+    # stored compute on the models named in update_path, which are not all loaded
+    # yet. v19 paths can't go into a property: empty is right
+    ("ir.actions.server", "update_property", "char"),
 ]
 
 _copied_columns = {

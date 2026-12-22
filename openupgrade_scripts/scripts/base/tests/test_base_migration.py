@@ -66,3 +66,16 @@ class TestBaseMigration(TransactionCase):
         self.assertFalse(
             self.env["res.partner.bank"].search([("clearing_label_id", "=", False)])
         )
+
+    def test_server_action_update_path_kept(self):
+        """
+        Test that actions updating a record of a module loaded after base keep their
+        path and field, without a property
+        """
+        action = self.env["ir.actions.server"].search(
+            [("name", "=", "OU20 update activity summary")]
+        )
+        self.assertEqual(len(action), 1)
+        self.assertEqual(action.update_path, "summary")
+        self.assertEqual(action.update_field_id.name, "summary")
+        self.assertFalse(action.update_property)
