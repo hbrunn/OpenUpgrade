@@ -140,4 +140,14 @@ env["res.partner.bank"].create(
         "acc_number": "12345",
     }
 )
+# a server action updating a field of a model of a module loaded after base
+env["ir.actions.server"].create(
+    {
+        "name": "OU20 update activity summary",
+        "model_id": env.ref("mail.model_mail_activity").id,
+        "state": "object_write",
+        "update_path": "summary",
+        "value": "OU20",
+    }
+)
 env.cr.commit()

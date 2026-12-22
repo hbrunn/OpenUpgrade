@@ -64,6 +64,8 @@ base         / ir.actions.server        / explanation (text)            : NEW
 base         / ir.actions.server        / property_selection (char)     : NEW
 base         / ir.actions.server        / update_property (char)        : NEW hasdefault: compute
 base         / ir.actions.server        / value_field_to_show (selection): selection_keys added: [property_selection, x2many] (most likely nothing to do)
+# DONE: update_property: column added empty in pre-migration, its compute needs models that are not loaded yet
+
 base         / ir.exports               / export_language_ids (many2many): NEW relation: res.lang
 # NOTHING TO DO
 
