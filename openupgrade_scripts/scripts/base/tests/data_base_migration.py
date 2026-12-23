@@ -1,3 +1,5 @@
+from base64 import b64encode
+
 env = locals().get("env")
 base_test_model = env["ir.model"].create(
     {
@@ -138,6 +140,39 @@ env["res.partner.bank"].create(
     {
         "partner_id": env.ref("base.main_partner").id,
         "acc_number": "12345",
+    }
+)
+# references to the bank account fields renamed in v20
+env["ir.filters"].create(
+    {
+        "name": "OU20 bank accounts",
+        "model_id": "res.partner.bank",
+        "user_ids": False,
+        "domain": "[('acc_number', 'ilike', 'OU20'), ('acc_holder_name', '=', False)]",
+        "context": "{'group_by': ['acc_number']}",
+    }
+)
+env["ir.exports"].create(
+    {
+        "name": "OU20 bank account export",
+        "resource": "res.partner.bank",
+        "export_fields": [(0, 0, {"name": "acc_number"})],
+    }
+)
+env["ir.config_parameter"].set_param(
+    "ou20.base.acc_number_field",
+    env["ir.model.fields"]._get("res.partner.bank", "acc_number").id,
+)
+# certificate files, v19 stores them as base64
+env["ir.mail_server"].create(
+    {
+        "name": "OU20 certificate server",
+        "smtp_host": "ou20.example.com",
+        "smtp_authentication": "certificate",
+        "smtp_encryption": "starttls",
+        "smtp_ssl_certificate": b64encode(b"-----OU20 CERTIFICATE-----"),
+        "smtp_ssl_private_key": b64encode(b"-----OU20 PRIVATE KEY-----"),
+        "active": False,
     }
 )
 env.cr.commit()

@@ -34,15 +34,22 @@ _renamed_columns = {
     "ir_model_fields": [
         ("index", None),
     ],
-    "res_partner_bank": [
-        ("acc_number", "account_number"),
-        ("acc_holder_name", "holder_name"),
-        ("sanitized_acc_number", "sanitized_account_number"),
-    ],
     "res_device_log": [
         ("browser", "user_agent"),
     ],
 }
+
+
+_renamed_fields = [
+    ("res.partner.bank", "res_partner_bank", "acc_number", "account_number"),
+    ("res.partner.bank", "res_partner_bank", "acc_holder_name", "holder_name"),
+    (
+        "res.partner.bank",
+        "res_partner_bank",
+        "sanitized_acc_number",
+        "sanitized_account_number",
+    ),
+]
 
 
 def ir_model_access_ir_rule_xmlids(env):
@@ -113,6 +120,23 @@ def res_device_log(env):
         )
 
 
+def ir_mail_server_certificates(env):
+    """
+    v19 stored binary fields without attachment as base64, v20 reads the plain
+    content from the column. A PEM certificate that is already plain contains
+    dashes, which base64 doesn't have
+    """
+    for column in ("smtp_ssl_certificate", "smtp_ssl_private_key"):
+        openupgrade.logged_query(
+            env.cr,
+            f"""
+            UPDATE ir_mail_server
+            SET {column}=decode(encode({column}, 'escape'), 'base64')
+            WHERE encode({column}, 'escape') ~ '^[A-Za-z0-9+/=[:space:]]+$'
+            """,
+        )
+
+
 @openupgrade.migrate()
 def migrate(env, version):
     openupgrade.logged_query(
@@ -143,10 +167,12 @@ def migrate(env, version):
     openupgrade.rename_xmlids(env.cr, _merged_xmlids, allow_merge=True)
     openupgrade.version_info = version_info_org
     openupgrade.rename_columns(env.cr, _renamed_columns)
+    openupgrade.rename_fields(env, _renamed_fields, no_deep=True)
     ir_model_access_ir_rule_xmlids(env)
     ir_actions_client(env)
     res_company(env)
     res_device_log(env)
+    ir_mail_server_certificates(env)
     openupgrade.set_xml_ids_noupdate_value(
         env, "base", ["module_category_administration"], True
     )

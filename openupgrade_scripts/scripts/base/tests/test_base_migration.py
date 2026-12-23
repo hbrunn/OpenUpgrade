@@ -66,3 +66,39 @@ class TestBaseMigration(TransactionCase):
         self.assertFalse(
             self.env["res.partner.bank"].search([("clearing_label_id", "=", False)])
         )
+
+    def test_res_partner_bank_renamed_fields(self):
+        """
+        Test that filters, exports and references to the field follow the renaming
+        of the bank account fields
+        """
+        saved = self.env["ir.filters"].search([("name", "=", "OU20 bank accounts")])
+        self.assertEqual(
+            saved.domain,
+            "[('account_number', 'ilike', 'OU20'), ('holder_name', '=', False)]",
+        )
+        self.assertEqual(saved.context, "{'group_by': ['account_number']}")
+        export = self.env["ir.exports"].search(
+            [("name", "=", "OU20 bank account export")]
+        )
+        self.assertEqual(export.export_fields.name, "account_number")
+        self.assertEqual(
+            self.env["ir.model.fields"]._get("res.partner.bank", "account_number").id,
+            self.env["ir.config_parameter"].get_int("ou20.base.acc_number_field"),
+        )
+
+    def test_ir_mail_server_certificates(self):
+        """
+        Test that the certificate files of mail servers are readable
+        """
+        server = (
+            self.env["ir.mail_server"]
+            .with_context(active_test=False)
+            .search([("name", "=", "OU20 certificate server")])
+        )
+        self.assertEqual(
+            server.smtp_ssl_certificate.content, b"-----OU20 CERTIFICATE-----"
+        )
+        self.assertEqual(
+            server.smtp_ssl_private_key.content, b"-----OU20 PRIVATE KEY-----"
+        )
